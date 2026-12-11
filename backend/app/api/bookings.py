@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_admin
 from app.db.session import get_db
 from app.domain.booking_rules import (
     calculate_total_price,
@@ -23,6 +23,14 @@ from app.schemas.bookings import BookingCreate, BookingResponse
 router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
 
+@router.get("", response_model=list[BookingResponse])
+def list_all_bookings(event_id: int | None = None, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    stmt = select(Booking).order_by(Booking.created_at.desc())
+    if event_id is not None:
+        stmt = stmt.where(Booking.event_id == event_id)
+    return list(db.scalars(stmt))
+
+
 @router.get("/me", response_model=list[BookingResponse])
 def list_my_bookings(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return list(db.scalars(select(Booking).where(Booking.user_id == current_user.id).order_by(Booking.created_at.desc())))
@@ -35,8 +43,7 @@ def create_booking(payload: BookingCreate, current_user: User = Depends(get_curr
     except InvalidTicketCountError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
-    event = db.scalar(select(Event).where(Event.id == payload.event_id).with_for_update())
-    if not event:
+    if not (event := db.scalar(select(Event).where(Event.id == payload.event_id).with_for_update())):
         raise HTTPException(status_code=404, detail="Event not found")
 
     try:
@@ -62,8 +69,7 @@ def create_booking(payload: BookingCreate, current_user: User = Depends(get_curr
 
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)
 def cancel_booking(booking_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    booking = db.scalar(select(Booking).where(Booking.id == booking_id).with_for_update())
-    if not booking:
+    if not (booking := db.scalar(select(Booking).where(Booking.id == booking_id).with_for_update())):
         raise HTTPException(status_code=404, detail="Booking not found")
     if booking.user_id != current_user.id and current_user.role != "ADMIN":
         raise HTTPException(status_code=403, detail="Not permitted to cancel this booking")
