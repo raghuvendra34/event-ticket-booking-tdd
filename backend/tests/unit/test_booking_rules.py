@@ -11,3 +11,9 @@ def test_rejects_zero_tickets():
 def test_rejects_negative_tickets():
     with pytest.raises(InvalidTicketCountError):
         validate_ticket_count(-1)
+
+
+def test_rejects_non_integer_and_boolean_tickets():
+    for invalid in (1.5, True, False, "2", None):
+        with pytest.raises(InvalidTicketCountError):
+            validate_ticket_count(invalid)
