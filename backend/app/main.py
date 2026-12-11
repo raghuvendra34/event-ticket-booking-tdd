@@ -1,12 +1,15 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 from app.api.auth import router as auth_router
 from app.api.bookings import router as bookings_router
 from app.api.events import router as events_router
 from app.core.config import settings
 from app.core.security import hash_password
-from app.db.session import Base, SessionLocal, engine
+from app.db.session import Base, SessionLocal, engine, get_db
 from app.models.entities import User
 
 
@@ -26,5 +29,12 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 for r in (auth_router, events_router, bookings_router):
     app.include_router(r)
+
+
+@app.get("/api/health", tags=["health"])
+def health(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}
