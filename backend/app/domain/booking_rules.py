@@ -1,5 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from app.domain.exceptions import (
     EventAlreadyStartedError,
     InsufficientSeatsError,
@@ -23,4 +23,4 @@ def validate_event_not_started(event_time: datetime, now: datetime) -> None:
 
 
 def calculate_total_price(unit_price: Decimal, tickets: int) -> Decimal:
-    return Decimal("0")
+    return (unit_price * tickets).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
