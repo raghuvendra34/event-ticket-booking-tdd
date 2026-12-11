@@ -1,4 +1,4 @@
-from app.domain.exceptions import InvalidTicketCountError
+from app.domain.exceptions import InsufficientSeatsError, InvalidTicketCountError
 
 
 def validate_ticket_count(tickets: object) -> None:
@@ -7,4 +7,5 @@ def validate_ticket_count(tickets: object) -> None:
 
 
 def validate_seat_availability(tickets: int, seats_available: int) -> None:
-    pass
+    if tickets > seats_available:
+        raise InsufficientSeatsError("Requested tickets exceed available seats")
