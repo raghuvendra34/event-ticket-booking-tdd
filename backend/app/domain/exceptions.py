@@ -8,3 +8,7 @@ class InsufficientSeatsError(ValueError):
 
 class EventAlreadyStartedError(ValueError):
     pass
+
+
+class BookingAlreadyCancelledError(ValueError):
+    pass

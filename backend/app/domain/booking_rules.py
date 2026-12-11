@@ -24,3 +24,7 @@ def validate_event_not_started(event_time: datetime, now: datetime) -> None:
 
 def calculate_total_price(unit_price: Decimal, tickets: int) -> Decimal:
     return (unit_price * tickets).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def validate_cancellable(status: str, event_time: datetime, now: datetime) -> None:
+    pass
