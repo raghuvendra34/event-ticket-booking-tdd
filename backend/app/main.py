@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from app.api.auth import router as auth_router
+from app.api.bookings import router as bookings_router
 from app.api.events import router as events_router
 from app.core.config import settings
 from app.core.security import hash_password
@@ -13,17 +14,17 @@ from app.models.entities import User
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
-        if not db.scalar(select(User).where(User.email == settings.admin_email.lower())):
-            db.add(User(
-                name="System Admin",
-                email=settings.admin_email.lower(),
-                password_hash=hash_password(settings.admin_password),
-                role="ADMIN",
-            ))
-            db.commit()
+        stmt = insert(User).values(
+            name="System Admin",
+            email=settings.admin_email.lower(),
+            password_hash=hash_password(settings.admin_password),
+            role="ADMIN",
+        ).on_conflict_do_nothing(index_elements=["email"])
+        db.execute(stmt)
+        db.commit()
     yield
 
 
 app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
-app.include_router(auth_router)
-app.include_router(events_router)
+for r in (auth_router, events_router, bookings_router):
+    app.include_router(r)
