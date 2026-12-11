@@ -20,10 +20,10 @@ from app.domain.exceptions import (
 from app.models.entities import Booking, Event, User
 from app.schemas.bookings import BookingCreate, BookingResponse
 
-router = APIRouter(prefix="/api/bookings", tags=["bookings"])
+router = APIRouter(prefix="/api", tags=["bookings"])
 
 
-@router.get("", response_model=list[BookingResponse])
+@router.get("/bookings", response_model=list[BookingResponse])
 def list_all_bookings(event_id: int | None = None, _: User = Depends(require_admin), db: Session = Depends(get_db)):
     stmt = select(Booking).order_by(Booking.created_at.desc())
     if event_id is not None:
@@ -31,19 +31,19 @@ def list_all_bookings(event_id: int | None = None, _: User = Depends(require_adm
     return list(db.scalars(stmt))
 
 
-@router.get("/me", response_model=list[BookingResponse])
+@router.get("/bookings/me", response_model=list[BookingResponse])
 def list_my_bookings(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return list(db.scalars(select(Booking).where(Booking.user_id == current_user.id).order_by(Booking.created_at.desc())))
 
 
-@router.post("", response_model=BookingResponse, status_code=201)
-def create_booking(payload: BookingCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+@router.post("/events/{event_id}/book", response_model=BookingResponse, status_code=201)
+def create_booking(event_id: int, payload: BookingCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         validate_ticket_count(payload.tickets)
     except InvalidTicketCountError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
-    if not (event := db.scalar(select(Event).where(Event.id == payload.event_id).with_for_update())):
+    if not (event := db.scalar(select(Event).where(Event.id == event_id).with_for_update())):
         raise HTTPException(status_code=404, detail="Event not found")
 
     try:
@@ -67,12 +67,12 @@ def create_booking(payload: BookingCreate, current_user: User = Depends(get_curr
     return booking
 
 
-@router.post("/{booking_id}/cancel", response_model=BookingResponse)
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)
 def cancel_booking(booking_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (booking := db.scalar(select(Booking).where(Booking.id == booking_id).with_for_update())):
         raise HTTPException(status_code=404, detail="Booking not found")
-    if booking.user_id != current_user.id and current_user.role != "ADMIN":
-        raise HTTPException(status_code=403, detail="Not permitted to cancel this booking")
+    if booking.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the user who made this booking can cancel it")
 
     event = db.scalar(select(Event).where(Event.id == booking.event_id).with_for_update())
     try:

@@ -41,7 +41,11 @@ def test_events_crud_search_and_add_seats(client, db_session):
         headers=admin_hdr,
     )
     assert ev2.status_code == 201
-    client.post("/api/events", json={**payload, "event_code": "OLD-001", "event_time": past}, headers=admin_hdr)
+    client.post(
+        "/api/events",
+        json={**payload, "event_code": "OLD-001", "name": "Past Expo", "venue": "Old Hall", "category": "sports", "event_time": past},
+        headers=admin_hdr,
+    )
 
     upcoming = client.get("/api/events", headers=user_hdr)
     assert upcoming.status_code == 200 and {e["event_code"] for e in upcoming.json()} == {"ROCK-101", "TECH-202"}

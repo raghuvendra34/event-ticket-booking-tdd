@@ -1,11 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 
 class BookingCreate(BaseModel):
-    event_id: int
-    tickets: int
+    tickets: Any
 
 
 class BookingResponse(BaseModel):
