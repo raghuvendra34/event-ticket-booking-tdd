@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import select
 from app.api.auth import router as auth_router
+from app.api.events import router as events_router
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import Base, SessionLocal, engine
@@ -25,3 +26,4 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(events_router)
