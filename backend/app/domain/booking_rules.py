@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from app.domain.exceptions import (
+    BookingAlreadyCancelledError,
     EventAlreadyStartedError,
     InsufficientSeatsError,
     InvalidTicketCountError,
@@ -27,4 +28,6 @@ def calculate_total_price(unit_price: Decimal, tickets: int) -> Decimal:
 
 
 def validate_cancellable(status: str, event_time: datetime, now: datetime) -> None:
-    pass
+    if status == "CANCELLED":
+        raise BookingAlreadyCancelledError("Booking is already cancelled")
+    validate_event_not_started(event_time, now)
