@@ -1,6 +1,6 @@
 import pytest
-from app.domain.booking_rules import validate_ticket_count
-from app.domain.exceptions import InvalidTicketCountError
+from app.domain.booking_rules import validate_seat_availability, validate_ticket_count
+from app.domain.exceptions import InsufficientSeatsError, InvalidTicketCountError
 
 
 @pytest.mark.parametrize("tickets", [0, -1, -5, 1.5, True, False, "2", None])
