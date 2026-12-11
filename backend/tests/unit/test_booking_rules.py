@@ -12,3 +12,8 @@ def test_rejects_invalid_ticket_counts(tickets):
 def test_accepts_positive_integer_tickets():
     validate_ticket_count(1)
     validate_ticket_count(5)
+
+
+def test_rejects_booking_when_tickets_exceed_available_seats():
+    with pytest.raises(InsufficientSeatsError):
+        validate_seat_availability(tickets=5, seats_available=4)
