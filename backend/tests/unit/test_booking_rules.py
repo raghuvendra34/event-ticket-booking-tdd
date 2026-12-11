@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 import pytest
 from app.domain.booking_rules import (
+    calculate_total_price,
     validate_event_not_started,
     validate_seat_availability,
     validate_ticket_count,
@@ -32,3 +34,7 @@ def test_rejects_booking_for_past_or_started_event():
     now = datetime(2026, 12, 15, 18, 0, tzinfo=timezone.utc)
     with pytest.raises(EventAlreadyStartedError):
         validate_event_not_started(event_time=now, now=now)
+
+
+def test_calculates_exact_total_price_snapshot():
+    assert calculate_total_price(Decimal("499.50"), 3) == Decimal("1498.50")

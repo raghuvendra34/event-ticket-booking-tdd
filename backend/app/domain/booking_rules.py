@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from app.domain.exceptions import (
     EventAlreadyStartedError,
     InsufficientSeatsError,
@@ -19,3 +20,7 @@ def validate_seat_availability(tickets: int, seats_available: int) -> None:
 def validate_event_not_started(event_time: datetime, now: datetime) -> None:
     if event_time <= now:
         raise EventAlreadyStartedError("Cannot book or cancel an event that has already started")
+
+
+def calculate_total_price(unit_price: Decimal, tickets: int) -> Decimal:
+    return Decimal("0")
