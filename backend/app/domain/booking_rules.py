@@ -9,3 +9,7 @@ def validate_ticket_count(tickets: object) -> None:
 def validate_seat_availability(tickets: int, seats_available: int) -> None:
     if tickets > seats_available:
         raise InsufficientSeatsError("Requested tickets exceed available seats")
+
+
+def validate_event_not_started(event_time, now) -> None:
+    pass

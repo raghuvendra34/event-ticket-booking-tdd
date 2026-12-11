@@ -1,6 +1,15 @@
+from datetime import datetime, timezone
 import pytest
-from app.domain.booking_rules import validate_seat_availability, validate_ticket_count
-from app.domain.exceptions import InsufficientSeatsError, InvalidTicketCountError
+from app.domain.booking_rules import (
+    validate_event_not_started,
+    validate_seat_availability,
+    validate_ticket_count,
+)
+from app.domain.exceptions import (
+    EventAlreadyStartedError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
 
 
 @pytest.mark.parametrize("tickets", [0, -1, -5, 1.5, True, False, "2", None])
@@ -17,3 +26,9 @@ def test_accepts_positive_integer_tickets():
 def test_rejects_booking_when_tickets_exceed_available_seats():
     with pytest.raises(InsufficientSeatsError):
         validate_seat_availability(tickets=5, seats_available=4)
+
+
+def test_rejects_booking_for_past_or_started_event():
+    now = datetime(2026, 12, 15, 18, 0, tzinfo=timezone.utc)
+    with pytest.raises(EventAlreadyStartedError):
+        validate_event_not_started(event_time=now, now=now)

@@ -4,3 +4,7 @@ class InvalidTicketCountError(ValueError):
 
 class InsufficientSeatsError(ValueError):
     pass
+
+
+class EventAlreadyStartedError(ValueError):
+    pass
