@@ -1,4 +1,9 @@
-from app.domain.exceptions import InsufficientSeatsError, InvalidTicketCountError
+from datetime import datetime
+from app.domain.exceptions import (
+    EventAlreadyStartedError,
+    InsufficientSeatsError,
+    InvalidTicketCountError,
+)
 
 
 def validate_ticket_count(tickets: object) -> None:
@@ -11,5 +16,6 @@ def validate_seat_availability(tickets: int, seats_available: int) -> None:
         raise InsufficientSeatsError("Requested tickets exceed available seats")
 
 
-def validate_event_not_started(event_time, now) -> None:
-    pass
+def validate_event_not_started(event_time: datetime, now: datetime) -> None:
+    if event_time <= now:
+        raise EventAlreadyStartedError("Cannot book or cancel an event that has already started")
