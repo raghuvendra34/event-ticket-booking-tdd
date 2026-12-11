@@ -1,2 +1,6 @@
+from app.domain.exceptions import InvalidTicketCountError
+
+
 def validate_ticket_count(tickets: object) -> None:
-    pass
+    if tickets == 0:
+        raise InvalidTicketCountError("Ticket count must be at least 1")
