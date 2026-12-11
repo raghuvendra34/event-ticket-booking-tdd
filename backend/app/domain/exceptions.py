@@ -1,0 +1,2 @@
+class InvalidTicketCountError(ValueError):
+    pass
