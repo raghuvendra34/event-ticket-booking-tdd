@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { authApi } from "./api/client";
+import { authApi, bookingsApi } from "./api/client";
 import { AuthPanel } from "./components/AuthPanel";
+import { EventList } from "./components/EventList";
 import type { User } from "./types";
 
 type Tab = "discover" | "bookings" | "admin";
@@ -80,6 +81,8 @@ export function App() {
           <p className="text-center text-sm text-slate-500">Loading session...</p>
         ) : !user ? (
           <AuthPanel onAuthenticated={() => void loadSession()} />
+        ) : tab === "discover" ? (
+          <EventList onBook={(id, tickets) => void bookingsApi.book(id, tickets)} />
         ) : (
           <section className="rounded-3xl border border-[#E6E8EC] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             <p className="text-sm text-slate-600">
