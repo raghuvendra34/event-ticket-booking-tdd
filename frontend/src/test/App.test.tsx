@@ -3,5 +3,5 @@ import App from "../App";
 
 test("renders application heading", () => {
   render(<App />);
-  expect(screen.getByRole("heading", { name: /ticketledger/i })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /evently/i })).toBeInTheDocument();
 });
