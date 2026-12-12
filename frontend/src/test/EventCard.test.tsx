@@ -55,3 +55,23 @@ test("enables Book button for a future event with seats and calls onBook", async
   await userEvent.setup().click(bookBtn);
   expect(onBook).toHaveBeenCalledWith(10, 1);
 });
+
+test("updates ticket count via TicketStepper and passes selected count to onBook", async () => {
+  const user = userEvent.setup();
+  const onBook = vi.fn();
+  render(<EventCard event={makeEvent({ seats_available: 2 })} onBook={onBook} />);
+
+  const inc = screen.getByRole("button", { name: /increase/i });
+  await user.click(inc);
+  expect(inc).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: /^book/i }));
+  expect(onBook).toHaveBeenCalledWith(10, 2);
+});
+
+test("disables TicketStepper controls when event is sold out or started", () => {
+  const { rerender } = render(<EventCard event={makeEvent({ seats_available: 0 })} onBook={vi.fn()} />);
+  expect(screen.getByRole("button", { name: /increase/i })).toBeDisabled();
+
+  rerender(<EventCard event={makeEvent({ event_time: "2026-05-01T10:00:00Z" })} onBook={vi.fn()} />);
+  expect(screen.getByRole("button", { name: /increase/i })).toBeDisabled();
+});
