@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authApi, bookingsApi } from "./api/client";
 import { AuthPanel } from "./components/AuthPanel";
 import { EventList } from "./components/EventList";
-import type { User } from "./types";
+import type { BookingItem, User } from "./types";
 
 type Tab = "discover" | "bookings" | "admin";
 
@@ -10,6 +10,8 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(() => Boolean(localStorage.getItem("token")));
   const [tab, setTab] = useState<Tab>("discover");
+  const [booking, setBooking] = useState<BookingItem | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const loadSession = useCallback(async () => {
     if (!localStorage.getItem("token")) return setChecking(false);
@@ -31,7 +33,13 @@ export function App() {
   const logout = () => {
     localStorage.removeItem("token");
     setUser(null);
+    setBooking(null);
     setTab("discover");
+  };
+
+  const handleBook = async (eventId: number, tickets: number) => {
+    setBooking(await bookingsApi.book(eventId, tickets));
+    setRefreshKey((k) => k + 1);
   };
 
   const tabs: { id: Tab; label: string }[] = [
@@ -82,7 +90,17 @@ export function App() {
         ) : !user ? (
           <AuthPanel onAuthenticated={() => void loadSession()} />
         ) : tab === "discover" ? (
-          <EventList onBook={(id, tickets) => void bookingsApi.book(id, tickets)} />
+          <>
+            {booking && (
+              <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
+                <p>Booking #{booking.id} confirmed — ${Number(booking.total_price).toFixed(2)} paid. Price fixed at booking time.</p>
+                <button type="button" onClick={() => setBooking(null)} className="text-xs font-semibold text-emerald-800 hover:underline">
+                  Dismiss
+                </button>
+              </div>
+            )}
+            <EventList refreshKey={refreshKey} onBook={(id, tickets) => void handleBook(id, tickets)} />
+          </>
         ) : (
           <section className="rounded-3xl border border-[#E6E8EC] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             <p className="text-sm text-slate-600">

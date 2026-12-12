@@ -5,16 +5,17 @@ import { EventCard } from "./EventCard";
 
 interface EventListProps {
   onBook: (eventId: number, tickets: number) => void;
+  refreshKey?: number;
 }
 
 /** Fetches and displays upcoming events with loading, error retry, and empty states. */
-export function EventList({ onBook }: EventListProps) {
+export function EventList({ onBook, refreshKey = 0 }: EventListProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
       setEvents(await eventsApi.list());
@@ -25,7 +26,7 @@ export function EventList({ onBook }: EventListProps) {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(refreshKey > 0); }, [load, refreshKey]);
 
   if (loading) return <p role="status" className="text-sm text-slate-500">Loading events...</p>;
   if (error) {
