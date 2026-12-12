@@ -5,7 +5,7 @@ import { eventsApi } from "../api/client";
 import { EventList } from "../components/EventList";
 import type { EventItem } from "../types";
 
-vi.mock("../api/client", () => ({ eventsApi: { list: vi.fn() } }));
+vi.mock("../api/client", () => ({ eventsApi: { list: vi.fn(), search: vi.fn() } }));
 
 const makeEvent = (overrides: Partial<EventItem> = {}): EventItem => ({
   id: 1,
@@ -60,4 +60,25 @@ test("shows empty state when eventsApi.list returns an empty list", async () => 
   render(<EventList onBook={vi.fn()} />);
 
   expect(await screen.findByText(/no upcoming events/i)).toBeInTheDocument();
+});
+
+test("derives category chips from loaded events, filters via eventsApi.search, and resets on All", async () => {
+  const conf = makeEvent({ id: 1, name: "React Summit", category: "conference" });
+  const workshop = makeEvent({ id: 2, event_code: "EVT-102", name: "Design Systems", category: "workshop" });
+  vi.mocked(eventsApi.list).mockResolvedValueOnce([conf, workshop]).mockResolvedValueOnce([conf, workshop]);
+  vi.mocked(eventsApi.search).mockResolvedValueOnce([workshop]);
+
+  render(<EventList onBook={vi.fn()} />);
+  expect(await screen.findByText("React Summit")).toBeInTheDocument();
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /^workshop$/i }));
+  expect(eventsApi.search).toHaveBeenCalledWith({ category: "workshop" });
+  expect(await screen.findByText("Design Systems")).toBeInTheDocument();
+  expect(screen.queryByText("React Summit")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^conference$/i })).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: /^all$/i }));
+  expect(eventsApi.list).toHaveBeenCalledTimes(2);
+  expect(await screen.findByText("React Summit")).toBeInTheDocument();
 });
