@@ -1,7 +1,95 @@
-export default function App() {
+import { useCallback, useEffect, useState } from "react";
+import { authApi } from "./api/client";
+import { AuthPanel } from "./components/AuthPanel";
+import type { User } from "./types";
+
+type Tab = "discover" | "bookings" | "admin";
+
+export function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [checking, setChecking] = useState(() => Boolean(localStorage.getItem("token")));
+  const [tab, setTab] = useState<Tab>("discover");
+
+  const loadSession = useCallback(async () => {
+    if (!localStorage.getItem("token")) return setChecking(false);
+    setChecking(true);
+    try {
+      setUser(await authApi.me());
+    } catch {
+      localStorage.removeItem("token");
+      setUser(null);
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSession();
+  }, [loadSession]);
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    setUser(null);
+    setTab("discover");
+  };
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "discover", label: "Discover" },
+    { id: "bookings", label: "My Bookings" },
+    ...(user?.role === "ADMIN" ? [{ id: "admin" as const, label: "Admin" }] : []),
+  ];
+
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">Evently</h1>
-    </main>
+    <div className="min-h-screen bg-[#F4F5F7] text-[#161922]">
+      <header className="border-b border-[#E6E8EC] bg-white">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E8532A] text-sm font-bold text-white">E</span>
+            <h1 className="text-lg font-semibold tracking-tight">Evently</h1>
+          </div>
+
+          {user && (
+            <nav aria-label="Primary" className="flex items-center gap-1">
+              {tabs.map(({ id, label }) => (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    tab === id ? "bg-[#161922] text-white" : "text-slate-600 hover:bg-[#F1F3F5] hover:text-[#161922]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          {user && (
+            <div className="flex items-center gap-3">
+              <span className="hidden text-sm font-medium text-slate-600 sm:inline">{user.name}</span>
+              <button onClick={logout} className="rounded-full border border-[#E6E8EC] px-3.5 py-1.5 text-xs font-medium hover:bg-[#F1F3F5]">
+                Log out
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        {checking ? (
+          <p className="text-center text-sm text-slate-500">Loading session...</p>
+        ) : !user ? (
+          <AuthPanel onAuthenticated={() => void loadSession()} />
+        ) : (
+          <section className="rounded-3xl border border-[#E6E8EC] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <p className="text-sm text-slate-600">
+              Active view: <strong className="capitalize">{tab}</strong>.
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
+
+export default App;
