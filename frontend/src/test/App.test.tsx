@@ -74,3 +74,32 @@ test("renders Discover events from eventsApi.list and books selected tickets", a
   await user.click(screen.getByRole("button", { name: /^book$/i }));
   expect(bookSpy).toHaveBeenCalledWith(10, 2);
 });
+
+test("shows booking confirmation with ID, total price, fixed-price note, and refreshes seats", async () => {
+  const user = userEvent.setup();
+  localStorage.setItem("token", "jwt-123");
+  mockUser("USER");
+  const listSpy = vi
+    .spyOn(eventsApi, "list")
+    .mockResolvedValueOnce([
+      { id: 10, event_code: "EVT-10", name: "React Summit", venue: "Civic Hall", category: "conference", event_time: "2026-06-15T18:00:00Z", price: "49.50", seats_available: 5 },
+    ])
+    .mockResolvedValueOnce([
+      { id: 10, event_code: "EVT-10", name: "React Summit", venue: "Civic Hall", category: "conference", event_time: "2026-06-15T18:00:00Z", price: "49.50", seats_available: 3 },
+    ]);
+  vi.spyOn(bookingsApi, "book").mockResolvedValueOnce({
+    id: 99, user_id: 1, event_id: 10, tickets: 2, total_price: "99.00", status: "CONFIRMED", created_at: "2026-06-01T12:00:00Z",
+  });
+
+  render(<App />);
+
+  expect(await screen.findByText("React Summit")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /increase/i }));
+  await user.click(screen.getByRole("button", { name: /^book$/i }));
+
+  expect(await screen.findByText(/booking #99/i)).toBeInTheDocument();
+  expect(screen.getByText(/\$99\.00/)).toBeInTheDocument();
+  expect(screen.getByText(/fixed at booking time/i)).toBeInTheDocument();
+  expect(await screen.findByText(/3 seats left/i)).toBeInTheDocument();
+  expect(listSpy).toHaveBeenCalledTimes(2);
+});
