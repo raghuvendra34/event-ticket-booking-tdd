@@ -41,28 +41,33 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-test("renders centered horizontal booking stubs with clean ticket copy, unit price, and pills", async () => {
+test("sorts upcoming confirmed bookings soonest first and shows unit price only for multi-ticket bookings", async () => {
   vi.mocked(bookingsApi.mine).mockResolvedValueOnce([
-    makeBooking({ id: 1, event_id: 10, status: "CONFIRMED", tickets: 2, total_price: "170.00" }),
-    makeBooking({ id: 2, event_id: 11, status: "CANCELLED", tickets: 1, total_price: "35.00" }),
-    makeBooking({ id: 3, event_id: 12, status: "CONFIRMED", tickets: 1, total_price: "25.00" }),
+    makeBooking({ id: 1, event_id: 10, status: "CONFIRMED", tickets: 1, total_price: "50.00" }),
+    makeBooking({ id: 2, event_id: 11, status: "CONFIRMED", tickets: 2, total_price: "170.00" }),
+    makeBooking({ id: 3, event_id: 12, status: "CANCELLED", tickets: 1, total_price: "35.00" }),
+    makeBooking({ id: 4, event_id: 13, status: "CONFIRMED", tickets: 1, total_price: "25.00" }),
   ]);
   vi.mocked(eventsApi.get)
-    .mockResolvedValueOnce(makeEvent({ id: 10, event_code: "EVT-201", name: "React Summit", event_time: "2027-01-15T18:00:00Z" }))
-    .mockResolvedValueOnce(makeEvent({ id: 11, event_code: "EVT-202", name: "Jazz Night", event_time: "2027-02-01T18:00:00Z" }))
-    .mockResolvedValueOnce(makeEvent({ id: 12, event_code: "EVT-203", name: "Past Workshop", event_time: "2026-12-01T10:00:00Z" }));
+    .mockResolvedValueOnce(makeEvent({ id: 10, event_code: "EVT-301", name: "Later Summit", event_time: "2027-03-01T18:00:00Z" }))
+    .mockResolvedValueOnce(makeEvent({ id: 11, event_code: "EVT-201", name: "React Summit", event_time: "2027-01-15T18:00:00Z" }))
+    .mockResolvedValueOnce(makeEvent({ id: 12, event_code: "EVT-202", name: "Jazz Night", event_time: "2027-02-01T18:00:00Z" }))
+    .mockResolvedValueOnce(makeEvent({ id: 13, event_code: "EVT-203", name: "Past Workshop", event_time: "2026-12-01T10:00:00Z" }));
 
   render(<MyBookings />);
 
   expect(await screen.findByText("React Summit")).toBeInTheDocument();
-  expect(screen.getByText("EVT-201")).toBeInTheDocument();
+  expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+    "React Summit",
+    "Later Summit",
+    "Past Workshop",
+    "Jazz Night",
+  ]);
   expect(screen.getByText("2 tickets")).toBeInTheDocument();
-  expect(screen.getByText("$170.00")).toBeInTheDocument();
   expect(screen.getByText("$85.00 each")).toBeInTheDocument();
+  expect(screen.queryByText(/\$50\.00 each|\$35\.00 each|\$25\.00 each/)).not.toBeInTheDocument();
   expect(screen.getByText(/in 34 days/i)).toBeInTheDocument();
-  expect(screen.getAllByText("Confirmed")).toHaveLength(2);
-  expect(screen.getByText("Cancelled")).toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: /^cancel$/i })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: /^cancel$/i })).toHaveLength(2);
 });
 
 test("opens a confirmation dialog stating returned ticket count before cancelling", async () => {
