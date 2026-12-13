@@ -73,7 +73,7 @@ export function App() {
                 <button
                   key={id}
                   onClick={() => setTab(id)}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2 ${
                     tab === id ? "bg-[#161922] text-white" : "text-slate-600 hover:bg-[#F1F3F5] hover:text-[#161922]"
                   }`}
                 >
@@ -86,7 +86,7 @@ export function App() {
           {user && (
             <div className="flex items-center gap-3">
               <span className="hidden text-sm font-medium text-slate-600 sm:inline">{user.name}</span>
-              <button onClick={logout} className="rounded-full border border-[#E6E8EC] px-3.5 py-1.5 text-xs font-medium hover:bg-[#F1F3F5]">
+              <button onClick={logout} className="rounded-full border border-[#E6E8EC] px-3.5 py-1.5 text-xs font-medium text-[#161922] hover:bg-[#F1F3F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2">
                 Log out
               </button>
             </div>
@@ -110,7 +110,7 @@ export function App() {
               </div>
             )}
             {booking && (
-              <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
+              <div role="status" aria-live="polite" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                 <p>Booking #{booking.id} confirmed — ${Number(booking.total_price).toFixed(2)} paid. Price fixed at booking time.</p>
                 <button type="button" onClick={() => setBooking(null)} className="text-xs font-semibold text-emerald-800 hover:underline">
                   Dismiss

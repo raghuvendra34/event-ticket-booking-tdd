@@ -44,7 +44,7 @@ export function EventList({ onBook, refreshKey = 0 }: EventListProps) {
   const handleCategorySelect = (category: string) =>
     setFilters(({ category: _, ...rest }) => (category ? { ...rest, category } : rest));
 
-  if (loading) return <p role="status" className="text-sm text-slate-500">Loading events...</p>;
+  if (loading) return (<div role="status" aria-busy="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><span className="sr-only">Loading events...</span>{[0, 1, 2].map((i) => <div key={i} className="h-64 animate-pulse rounded-3xl border border-[#E6E8EC] bg-white p-5" />)}</div>);
   if (error) {
     return (
       <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
