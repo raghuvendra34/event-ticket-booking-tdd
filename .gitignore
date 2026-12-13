@@ -13,3 +13,6 @@ dist/
 *.log
 .env
 *.bundle
+
+.aws-sam/
+samconfig.toml
