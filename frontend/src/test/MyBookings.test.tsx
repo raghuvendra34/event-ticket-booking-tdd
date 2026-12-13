@@ -41,40 +41,51 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-test("renders bookings and shows Cancel only for upcoming confirmed bookings", async () => {
+test("renders horizontal booking stubs with event code, unit price, timing, and sentence-case pills", async () => {
   vi.mocked(bookingsApi.mine).mockResolvedValueOnce([
     makeBooking({ id: 1, event_id: 10, status: "CONFIRMED", tickets: 2, total_price: "170.00" }),
     makeBooking({ id: 2, event_id: 11, status: "CANCELLED", tickets: 1, total_price: "35.00" }),
     makeBooking({ id: 3, event_id: 12, status: "CONFIRMED", tickets: 1, total_price: "25.00" }),
   ]);
   vi.mocked(eventsApi.get)
-    .mockResolvedValueOnce(makeEvent({ id: 10, name: "React Summit", event_time: "2027-01-15T18:00:00Z" }))
-    .mockResolvedValueOnce(makeEvent({ id: 11, name: "Jazz Night", event_time: "2027-02-01T18:00:00Z" }))
-    .mockResolvedValueOnce(makeEvent({ id: 12, name: "Past Workshop", event_time: "2026-12-01T10:00:00Z" }));
+    .mockResolvedValueOnce(makeEvent({ id: 10, event_code: "EVT-201", name: "React Summit", event_time: "2027-01-15T18:00:00Z" }))
+    .mockResolvedValueOnce(makeEvent({ id: 11, event_code: "EVT-202", name: "Jazz Night", event_time: "2027-02-01T18:00:00Z" }))
+    .mockResolvedValueOnce(makeEvent({ id: 12, event_code: "EVT-203", name: "Past Workshop", event_time: "2026-12-01T10:00:00Z" }));
 
   render(<MyBookings />);
 
   expect(await screen.findByText("React Summit")).toBeInTheDocument();
-  expect(screen.getByText("Jazz Night")).toBeInTheDocument();
-  expect(screen.getByText("Past Workshop")).toBeInTheDocument();
+  expect(screen.getByText("EVT-201")).toBeInTheDocument();
+  expect(screen.getByText("2 × tickets")).toBeInTheDocument();
   expect(screen.getByText("$170.00")).toBeInTheDocument();
+  expect(screen.getByText("$85.00 each")).toBeInTheDocument();
+  expect(screen.getByText(/in 34 days/i)).toBeInTheDocument();
+  expect(screen.getAllByText("Confirmed")).toHaveLength(2);
+  expect(screen.getByText("Cancelled")).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /^cancel$/i })).toHaveLength(1);
 });
 
-test("cancels an active booking, updates status to CANCELLED, and notifies parent", async () => {
+test("requires 2-step confirmation before cancelling a booking", async () => {
   const active = makeBooking({ id: 42, event_id: 10, status: "CONFIRMED" });
-  const cancelled = { ...active, status: "CANCELLED" as const };
   const onCancelled = vi.fn();
+  const user = userEvent.setup();
 
   vi.mocked(bookingsApi.mine).mockResolvedValueOnce([active]);
   vi.mocked(eventsApi.get).mockResolvedValueOnce(makeEvent({ id: 10 }));
-  vi.mocked(bookingsApi.cancel).mockResolvedValueOnce(cancelled);
+  vi.mocked(bookingsApi.cancel).mockResolvedValueOnce({ ...active, status: "CANCELLED" });
 
   render(<MyBookings onCancelled={onCancelled} />);
-  await userEvent.setup().click(await screen.findByRole("button", { name: /^cancel$/i }));
+  await user.click(await screen.findByRole("button", { name: /^cancel$/i }));
+
+  expect(bookingsApi.cancel).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: /^keep$/i }));
+  expect(bookingsApi.cancel).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+  await user.click(screen.getByRole("button", { name: /confirm cancel/i }));
 
   expect(bookingsApi.cancel).toHaveBeenCalledWith(42);
-  expect(await screen.findByText(/cancelled/i)).toBeInTheDocument();
+  expect(await screen.findByText("Cancelled")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^cancel$/i })).not.toBeInTheDocument();
   expect(onCancelled).toHaveBeenCalledTimes(1);
 });

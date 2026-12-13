@@ -35,7 +35,7 @@ const booking: BookingItem = {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.setItem("token", "jwt-token");
-  vi.mocked(authApi.me).mockResolvedValue({ id: 2, name: "Raghuvendra", email: "raghu@example.com", role: "USER" });
+  vi.mocked(authApi.me).mockResolvedValue({ id: 2, name: "Alex Rivera", email: "alex@example.com", role: "USER" });
   vi.mocked(eventsApi.list).mockResolvedValue([event]);
   vi.mocked(eventsApi.get).mockResolvedValue(event);
   vi.mocked(bookingsApi.mine).mockResolvedValue([booking]);
@@ -44,7 +44,7 @@ beforeEach(() => {
 
 afterEach(() => localStorage.clear());
 
-test("switches to My Bookings tab, cancels a booking, and refreshes Discover on return", async () => {
+test("switches to My Bookings tab, confirms cancellation, and refreshes Discover on return", async () => {
   const user = userEvent.setup();
   render(<App />);
 
@@ -54,8 +54,9 @@ test("switches to My Bookings tab, cancels a booking, and refreshes Discover on 
   expect(await screen.findByText("Booking #7")).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+  await user.click(screen.getByRole("button", { name: /confirm cancel/i }));
   expect(bookingsApi.cancel).toHaveBeenCalledWith(7);
-  expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
+  expect(await screen.findByText("Cancelled")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^cancel$/i })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: /^discover$/i }));
