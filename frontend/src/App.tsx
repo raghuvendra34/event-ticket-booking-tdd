@@ -61,7 +61,7 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-[#161922]">
       <header className="border-b border-[#E6E8EC] bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
+        <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E8532A] text-sm font-bold text-white">E</span>
             <h1 className="text-lg font-semibold tracking-tight">Evently</h1>

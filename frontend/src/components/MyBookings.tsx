@@ -120,8 +120,8 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
                 )}
 
                 <div className="relative -mx-6 my-5 border-t border-dashed border-[#E6E8EC]">
-                  <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border-r border-[#E6E8EC] bg-[#F7F8FA]" />
-                  <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border-l border-[#E6E8EC] bg-[#F7F8FA]" />
+                  <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border-r border-[#E6E8EC] bg-[#F4F5F7]" />
+                  <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border-l border-[#E6E8EC] bg-[#F4F5F7]" />
                 </div>
 
                 <div className="mt-auto flex items-center justify-between gap-3">
@@ -141,11 +141,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
                     >
                       {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
                     </button>
-                  ) : (
-                    <span className="rounded-full bg-[#F4F5F7] px-3 py-1.5 text-xs font-medium text-slate-600">
-                      {booking.status === "CANCELLED" ? "Cancelled" : "Event started"}
-                    </span>
-                  )}
+                  ) : booking.status === "CONFIRMED" ? (<span className="rounded-full bg-[#F4F5F7] px-3 py-1.5 text-xs font-medium text-slate-600">Event started</span>) : null}
                 </div>
               </article>
             );
