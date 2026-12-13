@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { authApi, bookingsApi } from "./api/client";
+import { AdminPanel } from "./components/AdminPanel";
 import { AuthPanel } from "./components/AuthPanel";
 import { EventList } from "./components/EventList";
 import { MyBookings } from "./components/MyBookings";
@@ -103,11 +104,7 @@ export function App() {
         ) : tab === "bookings" ? (
           <MyBookings onCancelled={() => setRefreshKey((k) => k + 1)} />
         ) : (
-          <section className="rounded-3xl border border-[#E6E8EC] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-            <p className="text-sm text-slate-600">
-              Active view: <strong className="capitalize">{tab}</strong>.
-            </p>
-          </section>
+          <AdminPanel onChanged={() => setRefreshKey((k) => k + 1)} />
         )}
       </main>
     </div>
