@@ -36,7 +36,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
           <span className="rounded-full bg-[#F4F5F7] px-2.5 py-0.5 text-xs font-medium capitalize text-[#475569]">
             {event.category}
           </span>
-          <span className="font-mono text-xs font-medium text-[#475569]">{event.event_code}</span>
+          <span className="font-mono text-xs font-medium text-[#334155]">{event.event_code}</span>
         </div>
 
         <h3 className="mt-2.5 text-lg font-semibold leading-snug tracking-tight text-[#161922]">{event.name}</h3>
@@ -46,7 +46,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
         </time>
 
         <span className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${badgeTone}`}>
-          {statusLabel ?? `${event.seats_available} ${event.seats_available === 1 ? "seat" : "seats"} left`}
+          {isStarted ? "Event started" : isSoldOut ? "0 seats left" : `${event.seats_available} ${event.seats_available === 1 ? "seat" : "seats"} left`}
         </span>
       </div>
 

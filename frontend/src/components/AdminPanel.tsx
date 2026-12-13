@@ -196,7 +196,7 @@ export function AdminPanel({ onChanged }: AdminPanelProps) {
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-slate-500">{ev.event_code}</span>
+                  <span className="font-mono text-xs text-[#334155]">{ev.event_code}</span>
                   <span className="rounded-full bg-[#F4F5F7] px-2.5 py-0.5 text-xs font-medium capitalize text-slate-700">{ev.category}</span>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700">
                     {ev.seats_available} seats

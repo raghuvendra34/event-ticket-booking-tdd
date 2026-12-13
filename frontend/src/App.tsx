@@ -5,6 +5,7 @@ import { AuthPanel } from "./components/AuthPanel";
 import { EventList } from "./components/EventList";
 import { MyBookings } from "./components/MyBookings";
 import type { BookingItem, User } from "./types";
+import { formatMoney } from "./utils/format";
 
 type Tab = "discover" | "bookings" | "admin";
 
@@ -111,7 +112,7 @@ export function App() {
             )}
             {booking && (
               <div role="status" aria-live="polite" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
-                <p>Booking #{booking.id} confirmed — ${Number(booking.total_price).toFixed(2)} paid. Price fixed at booking time.</p>
+                <p>Booking #{booking.id} confirmed — {formatMoney(booking.total_price)} paid. Price fixed at booking time.</p>
                 <button type="button" onClick={() => setBooking(null)} className="text-xs font-semibold text-emerald-800 hover:underline">
                   Dismiss
                 </button>
