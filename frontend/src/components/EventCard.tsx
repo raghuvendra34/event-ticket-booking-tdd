@@ -65,13 +65,15 @@ export function EventCard({ event, onBook }: EventCardProps) {
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <TicketStepper value={count} max={event.seats_available} disabled={disabled} onChange={setTickets} />
+        <div className={`flex items-center gap-1.5 ${disabled ? "flex-1 justify-end" : "shrink-0"}`}>
+          {!disabled && <TicketStepper value={count} max={event.seats_available} onChange={setTickets} />}
           <button
             type="button"
             disabled={disabled}
             onClick={() => { onBook(event.id, count); setTickets(1); }}
-            className="rounded-full bg-[#161922] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#161922]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-[#475569]"
+            className={`rounded-full bg-[#161922] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#161922]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-[#475569] ${
+              disabled ? "w-full max-w-[176px]" : ""
+            }`}
           >
             {statusLabel ?? "Book"}
           </button>
