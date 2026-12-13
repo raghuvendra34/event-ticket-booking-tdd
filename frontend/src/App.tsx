@@ -13,6 +13,7 @@ export function App() {
   const [checking, setChecking] = useState(() => Boolean(localStorage.getItem("token")));
   const [tab, setTab] = useState<Tab>("discover");
   const [booking, setBooking] = useState<BookingItem | null>(null);
+  const [bookError, setBookError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadSession = useCallback(async () => {
@@ -34,12 +35,21 @@ export function App() {
     localStorage.removeItem("token");
     setUser(null);
     setBooking(null);
+    setBookError("");
     setTab("discover");
   };
 
   const handleBook = async (eventId: number, tickets: number) => {
-    setBooking(await bookingsApi.book(eventId, tickets));
-    setRefreshKey((k) => k + 1);
+    setBookError("");
+    try {
+      setBooking(await bookingsApi.book(eventId, tickets));
+    } catch (err) {
+      setBooking(null);
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setBookError(detail || "Could not complete booking.");
+    } finally {
+      setRefreshKey((k) => k + 1);
+    }
   };
 
   const tabs: { id: Tab; label: string }[] = [
@@ -91,6 +101,14 @@ export function App() {
           <AuthPanel onAuthenticated={() => void loadSession()} />
         ) : tab === "discover" ? (
           <>
+            {bookError && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+                <p>{bookError}</p>
+                <button type="button" onClick={() => setBookError("")} className="text-xs font-semibold text-red-800 hover:underline">
+                  Dismiss
+                </button>
+              </div>
+            )}
             {booking && (
               <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                 <p>Booking #{booking.id} confirmed — ${Number(booking.total_price).toFixed(2)} paid. Price fixed at booking time.</p>
