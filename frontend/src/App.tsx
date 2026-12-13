@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authApi, bookingsApi } from "./api/client";
 import { AuthPanel } from "./components/AuthPanel";
 import { EventList } from "./components/EventList";
+import { MyBookings } from "./components/MyBookings";
 import type { BookingItem, User } from "./types";
 
 type Tab = "discover" | "bookings" | "admin";
@@ -26,9 +27,7 @@ export function App() {
     }
   }, []);
 
-  useEffect(() => {
-    void loadSession();
-  }, [loadSession]);
+  useEffect(() => { void loadSession(); }, [loadSession]);
 
   const logout = () => {
     localStorage.removeItem("token");
@@ -101,6 +100,8 @@ export function App() {
             )}
             <EventList refreshKey={refreshKey} onBook={(id, tickets) => void handleBook(id, tickets)} />
           </>
+        ) : tab === "bookings" ? (
+          <MyBookings onCancelled={() => setRefreshKey((k) => k + 1)} />
         ) : (
           <section className="rounded-3xl border border-[#E6E8EC] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             <p className="text-sm text-slate-600">
