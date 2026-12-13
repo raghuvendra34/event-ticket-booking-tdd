@@ -1,3 +1,7 @@
+
+
+Uploading Evently.mp4…
+
 # Evently — Event Ticket Booking System (TDD Kata)
 
 A full-stack event ticket booking system built with test-driven development. A FastAPI and PostgreSQL backend exposes the REST API, and a React, TypeScript and Tailwind CSS single-page application consumes it.
@@ -6,7 +10,7 @@ Repository: https://github.com/raghuvendra34/event-ticket-booking-tdd
 
 ## Demo Video
 
-<!-- After pushing this README, edit it on github.com and drag the demo .mp4 onto this line. GitHub will insert the player URL here. -->
+
 
 ## Live Demo
 
