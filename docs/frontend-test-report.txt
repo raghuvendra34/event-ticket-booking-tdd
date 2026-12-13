@@ -1,0 +1,27 @@
+
+> event-ticket-booking-frontend@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /Users/raghuvendrakumar34gmail.com/Projects/event-ticket-booking-tdd/frontend
+
+ ✓ src/test/EventCard.test.tsx (6 tests) 152ms
+ ✓ src/test/FilterBar.test.tsx (2 tests) 182ms
+ ✓ src/test/App.bookings.test.tsx (1 test) 178ms
+ ✓ src/test/MyBookings.test.tsx (3 tests) 234ms
+ ✓ src/test/App.admin.test.tsx (1 test) 190ms
+ ✓ src/test/App.test.tsx (6 tests) 316ms
+ ✓ src/test/EventList.test.tsx (5 tests) 565ms
+   ✓ combines FilterBar search and range filters via eventsApi.search  345ms
+ ✓ src/test/AuthPanel.test.tsx (3 tests) 563ms
+   ✓ logs in, stores token, and triggers onAuthenticated  331ms
+ ✓ src/test/TicketStepper.test.tsx (4 tests) 63ms
+ ✓ src/test/AdminPanel.test.tsx (3 tests) 676ms
+   ✓ creates a new event and appends it to the admin list  401ms
+ ✓ src/test/App.booking-errors.test.tsx (1 test) 103ms
+
+ Test Files  11 passed (11)
+      Tests  35 passed (35)
+   Start at  16:01:05
+   Duration  1.60s (transform 325ms, setup 1.29s, collect 1.27s, tests 3.22s, environment 4.18s, prepare 696ms)
+
