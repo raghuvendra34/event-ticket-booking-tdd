@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { eventsApi } from "../api/client";
@@ -81,4 +81,24 @@ test("derives category chips from loaded events, filters via eventsApi.search, a
   await user.click(screen.getByRole("button", { name: /^all$/i }));
   expect(eventsApi.list).toHaveBeenCalledTimes(2);
   expect(await screen.findByText("React Summit")).toBeInTheDocument();
+});
+
+test("combines FilterBar search and range filters via eventsApi.search", async () => {
+  const conf = makeEvent({ id: 1, name: "React Summit", category: "conference", price: "85.00" });
+  const jazz = makeEvent({ id: 2, event_code: "EVT-102", name: "Jazz Night", category: "concert", price: "35.00" });
+  vi.mocked(eventsApi.list).mockResolvedValueOnce([conf, jazz]);
+  vi.mocked(eventsApi.search).mockResolvedValueOnce([jazz]).mockResolvedValueOnce([jazz]);
+
+  render(<EventList onBook={vi.fn()} />);
+  expect(await screen.findByText("React Summit")).toBeInTheDocument();
+
+  const user = userEvent.setup();
+  await user.type(screen.getByRole("searchbox", { name: /search events/i }), "Jazz");
+  await waitFor(() => expect(eventsApi.search).toHaveBeenCalledWith({ q: "Jazz" }));
+  await waitFor(() => expect(screen.queryByText("React Summit")).not.toBeInTheDocument());
+
+  await user.click(screen.getByRole("button", { name: /filters/i }));
+  await user.type(screen.getByLabelText(/max price/i), "50");
+  await user.click(screen.getByRole("button", { name: /apply/i }));
+  await waitFor(() => expect(eventsApi.search).toHaveBeenCalledWith({ q: "Jazz", max_price: "50" }));
 });
