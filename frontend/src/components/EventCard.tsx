@@ -4,10 +4,10 @@ import { formatDateTime, formatMoney } from "../utils/format";
 import { TicketStepper } from "./TicketStepper";
 
 const CATEGORY_STRIP: Record<string, string> = {
-  concert: "bg-[#E8532A]",
-  conference: "bg-indigo-600",
-  sports: "bg-emerald-600",
-  theatre: "bg-amber-500",
+  conference: "bg-[#5B5BD6]",
+  sports: "bg-[#2A9D8F]",
+  concert: "bg-[#9B5DE5]",
+  theatre: "bg-[#64748B]",
 };
 
 interface EventCardProps {
@@ -25,7 +25,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
   const statusLabel = isStarted ? "Started" : isSoldOut ? "Sold out" : null;
   const count = Math.min(tickets, Math.max(1, event.seats_available));
   const unitPrice = Number(event.price);
-  const strip = CATEGORY_STRIP[event.category.toLowerCase()] ?? "bg-slate-400";
+  const strip = CATEGORY_STRIP[event.category.toLowerCase()] ?? "bg-[#64748B]";
 
   const badgeTone = isStarted
     ? "bg-slate-100 text-[#475569]"
@@ -38,11 +38,12 @@ export function EventCard({ event, onBook }: EventCardProps) {
           : "bg-[#F4F5F7] text-[#475569]";
 
   return (
-    <article className="relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E6E8EC] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_8px_20px_rgba(16,24,40,0.06)]">
+    <article className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E6E8EC] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:border-[#D0D5DD] hover:shadow-[0_8px_20px_rgba(16,24,40,0.06)]">
       <div>
-        <div aria-hidden="true" className={`-mx-5 -mt-5 mb-4 h-1.5 ${strip}`} />
+        <div aria-hidden="true" className={`-mx-5 -mt-5 mb-4 h-1 ${strip}`} />
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-[#F4F5F7] px-2.5 py-0.5 text-xs font-medium capitalize text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F5F7] px-2.5 py-0.5 text-xs font-medium capitalize text-[#475569]">
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${strip}`} />
             {event.category}
           </span>
           <span className="font-mono text-xs font-medium text-[#334155]">{event.event_code}</span>

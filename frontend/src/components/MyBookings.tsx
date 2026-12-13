@@ -63,7 +63,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
 
   if (loading) {
     return (
-      <div role="status" aria-busy="true" className="mx-auto max-w-[660px] space-y-4">
+      <div role="status" aria-busy="true" className="mx-auto max-w-[600px] space-y-4">
         <span className="sr-only">Loading your bookings...</span>
         {[0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl border border-[#E6E8EC] bg-white" />)}
       </div>
@@ -72,7 +72,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
 
   if (error) {
     return (
-      <div role="alert" className="mx-auto flex max-w-[660px] items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+      <div role="alert" className="mx-auto flex max-w-[600px] items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
         <span>{error}</span>
         <button type="button" onClick={() => void load()} className="rounded-full bg-[#161922] px-4 py-1.5 text-xs font-semibold text-white">
           Retry
@@ -90,7 +90,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
   const confirmingEvent = confirming ? eventsById[confirming.event_id] : undefined;
 
   return (
-    <div className="mx-auto max-w-[660px]">
+    <div className="mx-auto max-w-[600px]">
       <div className="mb-5 flex items-center gap-2.5">
         <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-[#161922]">My Bookings</h2>
         <span className="rounded-full bg-[#F1F3F5] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#475569]">
