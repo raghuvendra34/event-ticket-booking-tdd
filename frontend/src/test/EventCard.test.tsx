@@ -68,10 +68,10 @@ test("updates ticket count via TicketStepper and passes selected count to onBook
   expect(onBook).toHaveBeenCalledWith(10, 2);
 });
 
-test("disables TicketStepper controls when event is sold out or started", () => {
+test("hides TicketStepper controls when event is sold out or started", () => {
   const { rerender } = render(<EventCard event={makeEvent({ seats_available: 0 })} onBook={vi.fn()} />);
-  expect(screen.getByRole("button", { name: /increase/i })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: /increase|decrease/i })).not.toBeInTheDocument();
 
   rerender(<EventCard event={makeEvent({ event_time: "2026-05-01T10:00:00Z" })} onBook={vi.fn()} />);
-  expect(screen.getByRole("button", { name: /increase/i })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: /increase|decrease/i })).not.toBeInTheDocument();
 });
