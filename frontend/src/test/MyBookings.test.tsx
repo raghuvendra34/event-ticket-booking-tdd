@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { bookingsApi, eventsApi } from "../api/client";
@@ -41,7 +41,7 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-test("renders horizontal booking stubs with event code, unit price, timing, and sentence-case pills", async () => {
+test("renders centered horizontal booking stubs with clean ticket copy, unit price, and pills", async () => {
   vi.mocked(bookingsApi.mine).mockResolvedValueOnce([
     makeBooking({ id: 1, event_id: 10, status: "CONFIRMED", tickets: 2, total_price: "170.00" }),
     makeBooking({ id: 2, event_id: 11, status: "CANCELLED", tickets: 1, total_price: "35.00" }),
@@ -56,7 +56,7 @@ test("renders horizontal booking stubs with event code, unit price, timing, and 
 
   expect(await screen.findByText("React Summit")).toBeInTheDocument();
   expect(screen.getByText("EVT-201")).toBeInTheDocument();
-  expect(screen.getByText("2 × tickets")).toBeInTheDocument();
+  expect(screen.getByText("2 tickets")).toBeInTheDocument();
   expect(screen.getByText("$170.00")).toBeInTheDocument();
   expect(screen.getByText("$85.00 each")).toBeInTheDocument();
   expect(screen.getByText(/in 34 days/i)).toBeInTheDocument();
@@ -65,8 +65,8 @@ test("renders horizontal booking stubs with event code, unit price, timing, and 
   expect(screen.getAllByRole("button", { name: /^cancel$/i })).toHaveLength(1);
 });
 
-test("requires 2-step confirmation before cancelling a booking", async () => {
-  const active = makeBooking({ id: 42, event_id: 10, status: "CONFIRMED" });
+test("opens a confirmation dialog stating returned ticket count before cancelling", async () => {
+  const active = makeBooking({ id: 42, event_id: 10, tickets: 2, status: "CONFIRMED" });
   const onCancelled = vi.fn();
   const user = userEvent.setup();
 
@@ -77,14 +77,19 @@ test("requires 2-step confirmation before cancelling a booking", async () => {
   render(<MyBookings onCancelled={onCancelled} />);
   await user.click(await screen.findByRole("button", { name: /^cancel$/i }));
 
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByText(/2 tickets will be returned/i)).toBeInTheDocument();
   expect(bookingsApi.cancel).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("button", { name: /^keep$/i }));
+
+  await user.click(within(dialog).getByRole("button", { name: /keep/i }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(bookingsApi.cancel).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole("button", { name: /^cancel$/i }));
-  await user.click(screen.getByRole("button", { name: /confirm cancel/i }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /confirm cancel/i }));
 
   expect(bookingsApi.cancel).toHaveBeenCalledWith(42);
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(await screen.findByText("Cancelled")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /^cancel$/i })).not.toBeInTheDocument();
   expect(onCancelled).toHaveBeenCalledTimes(1);
