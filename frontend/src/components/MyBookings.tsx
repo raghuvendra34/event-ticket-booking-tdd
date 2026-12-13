@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { bookingsApi, eventsApi } from "../api/client";
 import type { BookingItem, EventItem } from "../types";
-
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+import { formatDateTime, formatMoney, formatRelativeDays } from "../utils/format";
 
 interface MyBookingsProps {
   onCancelled?: () => void;
 }
 
-/** Lists the signed-in user's bookings as ticket stubs with pre-start cancellation. */
+/** Displays user bookings as horizontal perforated ticket stubs with 2-step cancellation. */
 export function MyBookings({ onCancelled }: MyBookingsProps) {
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [eventsById, setEventsById] = useState<Record<number, EventItem>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -27,9 +26,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
       const ids = [...new Set(list.map((b) => b.event_id))];
       const settled = await Promise.allSettled(ids.map((id) => eventsApi.get(id)));
       setEventsById(
-        Object.fromEntries(
-          settled.flatMap((res) => (res.status === "fulfilled" ? [[res.value.id, res.value]] : []))
-        )
+        Object.fromEntries(settled.flatMap((res) => (res.status === "fulfilled" ? [[res.value.id, res.value]] : [])))
       );
     } catch {
       setError("Could not load your bookings.");
@@ -46,6 +43,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
     try {
       const updated = await bookingsApi.cancel(bookingId);
       setBookings((prev) => prev.map((b) => (b.id === bookingId ? updated : b)));
+      setConfirmingId(null);
       onCancelled?.();
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -55,7 +53,15 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
     }
   };
 
-  if (loading) return <p role="status" className="text-sm text-slate-500">Loading your bookings...</p>;
+  if (loading) {
+    return (
+      <div role="status" aria-busy="true" className="space-y-4">
+        <span className="sr-only">Loading your bookings...</span>
+        {[0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl border border-[#E6E8EC] bg-white" />)}
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div role="alert" className="flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
@@ -71,7 +77,7 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
     <div>
       <div className="mb-5 flex items-center gap-2.5">
         <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-[#161922]">My Bookings</h2>
-        <span className="rounded-full bg-[#F1F3F5] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-600">
+        <span className="rounded-full bg-[#F1F3F5] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#475569]">
           {bookings.length}
         </span>
       </div>
@@ -83,65 +89,103 @@ export function MyBookings({ onCancelled }: MyBookingsProps) {
       )}
 
       {!bookings.length ? (
-        <p className="rounded-2xl border border-[#E6E8EC] bg-white p-8 text-center text-sm text-slate-500">
+        <p className="rounded-2xl border border-[#E6E8EC] bg-white p-8 text-center text-sm text-[#5B6472]">
           No bookings yet. Discover upcoming events to reserve your first ticket.
         </p>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="space-y-4">
           {bookings.map((booking) => {
             const event = eventsById[booking.event_id];
+            const isCancelled = booking.status === "CANCELLED";
             const started = event ? new Date(event.event_time).getTime() <= Date.now() : false;
-            const canCancel = booking.status === "CONFIRMED" && !started;
+            const canCancel = !isCancelled && !started;
+            const relative = !isCancelled && event ? formatRelativeDays(event.event_time) : null;
+            const unitPrice = booking.tickets > 0 ? Number(booking.total_price) / booking.tickets : 0;
 
             return (
               <article
                 key={booking.id}
-                className="relative flex flex-col rounded-3xl border border-[#E6E8EC] bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+                className={`relative flex flex-col overflow-hidden rounded-3xl border border-[#E6E8EC] shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:flex-row ${
+                  isCancelled ? "bg-[#FAFBFD] opacity-75" : "bg-white"
+                }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-slate-500">Booking #{booking.id}</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      booking.status === "CONFIRMED" ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {booking.status}
-                  </span>
+                <div className="flex-1 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${isCancelled ? "bg-slate-200/80 text-[#475569]" : "bg-emerald-50 text-emerald-800"}`}>
+                      {isCancelled ? "Cancelled" : "Confirmed"}
+                    </span>
+                    {relative && (
+                      <span className="rounded-full bg-[#F4F5F7] px-2.5 py-0.5 text-xs font-medium text-[#475569]">
+                        {relative}
+                      </span>
+                    )}
+                    <span className="font-mono text-xs font-medium text-[#475569]">Booking #{booking.id}</span>
+                    {event && <span className="font-mono text-xs font-medium text-[#475569]">{event.event_code}</span>}
+                  </div>
+
+                  <h3 className={`mt-2.5 text-lg font-semibold tracking-tight ${isCancelled ? "text-[#475569] line-through" : "text-[#161922]"}`}>
+                    {event?.name ?? `Event #${booking.event_id}`}
+                  </h3>
+                  {event && <p className="mt-1 text-sm text-[#5B6472]">{event.venue}</p>}
+                  {event && (
+                    <time dateTime={event.event_time} className="mt-0.5 block text-xs font-medium text-[#5B6472]">
+                      {formatDateTime(event.event_time)}
+                    </time>
+                  )}
+                  <p className="mt-3 text-xs font-medium text-[#5B6472]">Booked {formatDateTime(booking.created_at)}</p>
                 </div>
 
-                <h3 className="mt-3 text-lg font-semibold tracking-tight text-[#161922]">
-                  {event?.name ?? `Event #${booking.event_id}`}
-                </h3>
-                {event && <p className="mt-1 text-sm text-[#5B6472]">{event.venue}</p>}
-                {event && (
-                  <time dateTime={event.event_time} className="mt-0.5 block text-sm text-[#5B6472]">
-                    {dateFmt.format(new Date(event.event_time))}
-                  </time>
-                )}
-
-                <div className="relative -mx-6 my-5 border-t border-dashed border-[#E6E8EC]">
-                  <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border-r border-[#E6E8EC] bg-[#F4F5F7]" />
-                  <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border-l border-[#E6E8EC] bg-[#F4F5F7]" />
+                <div className="relative border-t border-dashed border-[#E6E8EC] sm:border-l sm:border-t-0">
+                  <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border border-[#E6E8EC] bg-[#F4F5F7] sm:-top-2 sm:left-1/2 sm:-translate-x-1/2" />
+                  <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border border-[#E6E8EC] bg-[#F4F5F7] sm:-bottom-2 sm:left-1/2 sm:right-auto sm:top-auto sm:-translate-x-1/2" />
                 </div>
 
-                <div className="mt-auto flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-lg font-semibold tabular-nums text-[#161922]">{money.format(Number(booking.total_price))}</p>
-                    <p className="text-xs tabular-nums text-slate-600">
-                      {booking.tickets} {booking.tickets === 1 ? "ticket" : "tickets"} · Booked {dateFmt.format(new Date(booking.created_at))}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAFBFD]/60 p-5 sm:w-56 sm:flex-col sm:items-end sm:justify-between sm:p-6">
+                  <div className="sm:text-right">
+                    <p className="text-base font-semibold tabular-nums text-[#161922]">
+                      {booking.tickets} × {booking.tickets === 1 ? "ticket" : "tickets"}
+                    </p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums text-[#161922]">
+                      {formatMoney(booking.total_price)}
+                    </p>
+                    <p className="text-xs font-medium tabular-nums text-[#5B6472]">
+                      {formatMoney(unitPrice)} each
                     </p>
                   </div>
 
                   {canCancel ? (
-                    <button
-                      type="button"
-                      disabled={cancellingId === booking.id}
-                      onClick={() => void handleCancel(booking.id)}
-                      className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] disabled:opacity-50"
-                    >
-                      {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
-                    </button>
-                  ) : booking.status === "CONFIRMED" ? (<span className="rounded-full bg-[#F4F5F7] px-3 py-1.5 text-xs font-medium text-slate-600">Event started</span>) : null}
+                    confirmingId === booking.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingId(null)}
+                          className="rounded-full border border-[#E6E8EC] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:bg-[#F1F3F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2"
+                        >
+                          Keep
+                        </button>
+                        <button
+                          type="button"
+                          disabled={cancellingId === booking.id}
+                          onClick={() => void handleCancel(booking.id)}
+                          className="rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2 disabled:opacity-50"
+                        >
+                          {cancellingId === booking.id ? "Cancelling..." : "Confirm cancel"}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(booking.id)}
+                        className="rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8532A] focus-visible:ring-offset-2"
+                      >
+                        Cancel
+                      </button>
+                    )
+                  ) : !isCancelled ? (
+                    <span className="rounded-full bg-[#F4F5F7] px-3 py-1 text-xs font-medium text-[#475569]">
+                      Event started
+                    </span>
+                  ) : null}
                 </div>
               </article>
             );
